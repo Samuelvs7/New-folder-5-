@@ -34,12 +34,11 @@ export const HomePage: React.FC<HomePageProps> = ({ candidates, paperCounts, onO
           <div className="max-w-2xl">
             <h1 className="text-3xl font-black leading-tight tracking-tight sm:text-5xl">Welcome to Your DSC Preparation Arena</h1>
             <div className="mt-4 max-w-xl rounded-3xl border border-sky-200/25 bg-gradient-to-br from-white/10 to-blue-200/5 p-3 text-center shadow-lg md:hidden">
-              <img src={sonu.photo} alt="Brother Sonu, the DSC Exam Arena invigilator" className="mx-auto h-32 w-32 rounded-3xl border-4 border-amber-300 object-cover object-center shadow-[0_0_22px_rgba(251,191,36,.28)]" />
+              <img src={sonu.photo} alt="Brother Sonu, the DSC Exam Arena invigilator" className="mx-auto h-44 w-44 rounded-3xl border-4 border-amber-300 object-cover object-center shadow-[0_0_22px_rgba(251,191,36,.28)] sm:h-48 sm:w-48" />
               <p className="mt-3 text-[10px] font-black uppercase tracking-[0.18em] text-amber-200">INVIGILATOR 👨‍✈️</p>
               <p className="mt-1 text-sm font-extrabold leading-5 text-white sm:text-base">I'm your Invigilator! Call me SIR, not Sonu Sathwik! 😄</p>
               <p className="mx-auto mt-3 inline-flex max-w-full rounded-full border border-amber-200/30 bg-amber-300 px-3 py-1.5 text-[10px] font-black leading-4 text-amber-950 sm:text-xs">Strict Invigilator – No Cheating Allowed!</p>
             </div>
-            <p className="mt-4 max-w-xl text-sm leading-6 text-blue-100 sm:text-base">Choose your profile and continue your examination practice. Every paper, answer and result stays organised for its own candidate.</p>
           </div>
           <div className="mt-4 flex flex-wrap gap-3 text-xs font-semibold text-blue-50 sm:mt-8">
             <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-emerald-300" /> Private device storage</span>
