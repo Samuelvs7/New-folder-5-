@@ -50,7 +50,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({
   canInstallPwa,
   onInstallPwa,
 }) => {
-  const [selectedMode, setSelectedMode] = useState<ExamMode>('full-mock-2026');
+  const [selectedMode, setSelectedMode] = useState<ExamMode>('uploaded-paper');
   const [customDuration, setCustomDuration] = useState<number>(paperMeta.officialDurationMinutes);
   const [agreed, setAgreed] = useState<boolean>(true);
   const [showHistory, setShowHistory] = useState<boolean>(false);
@@ -79,7 +79,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({
     selectedMode === 'full-mock-2026' ? paperMeta.officialDurationMinutes : customDuration;
 
   const handleStart = () => {
-    if (!agreed) return;
+    if (!agreed || activeSession) return;
     onStartExam(selectedMode, effectiveDuration);
   };
 
@@ -108,7 +108,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({
                   {paperMeta.postTitle}
                 </h1>
                 <p className="text-[11px] sm:text-xs text-blue-100 truncate">
-                  AP DSC-2026 Pattern · CBT Simulator
+                  Previous-year paper · CBT practice
                 </p>
               </div>
             </div>
@@ -213,7 +213,8 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                Source: <span className="font-semibold text-slate-800">{paperMeta.sourceDocumentTitle}</span> ({paperMeta.sourceFilePages} pages). All {questions.length} original questions and options are preserved from the uploaded paper, including its reading passages where present.
+                Source: <span className="font-semibold text-slate-800">{paperMeta.sourceDocumentTitle}</span> ({paperMeta.sourceFilePages} pages).
+                {questions[0].originalImage && ' Open “Original question” to check the printed wording and layout.'}
               </p>
               <div className="mt-2.5 flex items-start gap-2 p-2.5 rounded-xl bg-blue-50 border border-blue-100 text-[11px] sm:text-xs text-blue-900 leading-relaxed">
                 <Info className="w-4 h-4 text-cbt-blue shrink-0 mt-0.5" />
@@ -239,7 +240,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({
           </div>
           <div className="bg-white border border-cbt-border rounded-xl p-3 text-center shadow-sm">
             <p className="text-[11px] uppercase tracking-wide text-slate-500 font-semibold">Each Question</p>
-            <p className="text-xl sm:text-2xl font-extrabold text-cbt-navy mt-0.5">0.5 <span className="text-xs font-bold text-slate-600">mark</span></p>
+            <p className="text-xl sm:text-2xl font-extrabold text-cbt-navy mt-0.5">{paperMeta.marksPerQuestion} <span className="text-xs font-bold text-slate-600">mark</span></p>
           </div>
         </div>
 
@@ -266,7 +267,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-extrabold uppercase tracking-wide text-cbt-navy">
-                    Mode 2 · Full AP DSC Mock
+                    Timed exam
                   </span>
                   <CheckCircle2
                     className={`w-5 h-5 shrink-0 ${
@@ -275,7 +276,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({
                   />
                 </div>
                 <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Official AP DSC-2026 5-section pattern (160 Qs · 80 Marks · Fixed 150 Mins) mapped directly to the uploaded 2018 paper.
+                  {paperMeta.shortTitle} · {sections.length} sections · Fixed {paperMeta.officialDurationMinutes} minutes
                 </p>
               </button>
 
@@ -290,7 +291,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-extrabold uppercase tracking-wide text-cbt-navy">
-                    Mode 1 · Uploaded Paper Exam
+                    Practice with a custom timer
                   </span>
                   <CheckCircle2
                     className={`w-5 h-5 shrink-0 ${
@@ -299,7 +300,7 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({
                   />
                 </div>
                 <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Exact original paper order (Q1–Q160) with a configurable countdown timer for flexible practice.
+                  Original paper order (Q1–Q{questions.length}). Choose your own time limit.
                 </p>
               </button>
             </div>
@@ -349,9 +350,9 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({
         <div className="bg-white border border-cbt-border rounded-2xl overflow-hidden shadow-sm">
           <div className="px-4 py-3 bg-slate-50 border-b border-cbt-border flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900">
-              Official AP DSC-2026 School Assistant Structure
+              {paperMeta.shortTitle} · Paper structure
             </h2>
-            <span className="text-[11px] font-bold text-cbt-blue uppercase">MCQ · 0.5 Mark Each</span>
+            <span className="text-[11px] font-bold text-cbt-blue uppercase">MCQ · {paperMeta.marksPerQuestion} mark each</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs sm:text-sm">
@@ -491,18 +492,18 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({
             />
             <span className="text-xs sm:text-sm text-slate-700 leading-relaxed">
               I have read and understood all instructions. I am ready to begin the{' '}
-              <strong>AP DSC School Assistant – English</strong> Computer-Based Test.
+              <strong>{paperMeta.postTitle}</strong> Computer-Based Test.
             </span>
           </label>
 
           <button
             type="button"
-            disabled={!agreed}
-            onClick={handleStart}
+            disabled={!agreed && !activeSession}
+            onClick={activeSession ? onResumeExam : handleStart}
             className="hidden sm:flex w-full items-center justify-center gap-2 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-base tracking-wide shadow-md transition active:scale-[0.99]"
           >
             <Play className="w-5 h-5 fill-current" />
-            START EXAMINATION ({effectiveDuration} MIN)
+            {activeSession ? 'RESUME EXAM' : `START EXAMINATION (${effectiveDuration} MIN)`}
           </button>
         </div>
       </main>
@@ -511,12 +512,12 @@ export const InstructionsPage: React.FC<InstructionsPageProps> = ({
       <div className="sm:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 p-3 safe-pb z-20 shadow-[0_-4px_16px_rgba(15,23,42,0.08)]">
         <button
           type="button"
-          disabled={!agreed}
-          onClick={handleStart}
+          disabled={!agreed && !activeSession}
+          onClick={activeSession ? onResumeExam : handleStart}
           className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-emerald-600 active:bg-emerald-700 disabled:bg-slate-300 text-white font-extrabold text-sm tracking-wide shadow-md transition"
         >
           <Play className="w-5 h-5 fill-current" />
-          START EXAMINATION ({effectiveDuration} MIN)
+          {activeSession ? 'RESUME EXAM' : `START EXAMINATION (${effectiveDuration} MIN)`}
         </button>
       </div>
     </div>

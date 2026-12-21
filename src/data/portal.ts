@@ -1,3 +1,7 @@
+import { HINDI_PAPER_ID } from './tgtHindi2025.ts';
+import { SA_HINDI_2012_ID } from './saHindi2012';
+import { SA_HINDI_2025_ID } from './saHindi2025';
+
 export type CandidateId = 'syam-manoj' | 'suma';
 export type PaperAvailability = 'ready' | 'import-pending';
 
@@ -48,6 +52,45 @@ export const CANDIDATES: CandidateProfile[] = [
 
 export const PAPERS: PaperDefinition[] = [
   {
+    id: SA_HINDI_2025_ID,
+    candidateId: 'suma',
+    year: 2025,
+    title: 'SA Hindi · Shift 1',
+    examinationLabel: 'AP Mega DSC · 8 June 2025',
+    subject: 'Hindi',
+    questionCount: 159,
+    maximumMarks: 80,
+    durationMinutes: 150,
+    availability: 'ready',
+    sourceStatus: 'Final key loaded · 3 multi-answer items unscored',
+  },
+  {
+    id: HINDI_PAPER_ID,
+    candidateId: 'suma',
+    year: 2025,
+    title: 'TGT Hindi · Shift 1',
+    examinationLabel: 'AP DSC · 11 June 2025',
+    subject: 'Hindi',
+    questionCount: 160,
+    maximumMarks: 80,
+    durationMinutes: 150,
+    availability: 'ready',
+    sourceStatus: 'Answer review after submission',
+  },
+  {
+    id: SA_HINDI_2012_ID,
+    candidateId: 'suma',
+    year: 2012,
+    title: 'SA Hindi PYQ · 2012',
+    examinationLabel: 'AP DSC School Assistant · Hindi Pandit',
+    subject: 'Hindi',
+    questionCount: 160,
+    maximumMarks: 160,
+    durationMinutes: 150,
+    availability: 'ready',
+    sourceStatus: 'Paper imported · no key in booklet',
+  },
+  {
     id: 'sa-english-2018',
     candidateId: 'syam-manoj',
     year: 2018,
@@ -58,7 +101,7 @@ export const PAPERS: PaperDefinition[] = [
     maximumMarks: 80,
     durationMinutes: 150,
     availability: 'ready',
-    sourceStatus: 'Questions imported and verified',
+    sourceStatus: 'Questions and supplied provisional key imported',
   },
   {
     id: 'sa-english-2019',
@@ -71,7 +114,7 @@ export const PAPERS: PaperDefinition[] = [
     maximumMarks: 80,
     durationMinutes: 150,
     availability: 'ready',
-    sourceStatus: 'Questions imported and verified',
+    sourceStatus: 'Questions and supplied provisional key imported',
   },
   {
     id: 'sa-english-2012',
@@ -80,11 +123,11 @@ export const PAPERS: PaperDefinition[] = [
     title: 'English PYQ - 2012',
     examinationLabel: 'AP DSC School Assistant - English',
     subject: 'English',
-    questionCount: null,
-    maximumMarks: null,
-    durationMinutes: null,
-    availability: 'import-pending',
-    sourceStatus: 'Scanned source received; extraction is pending',
+    questionCount: 160,
+    maximumMarks: 160,
+    durationMinutes: 150,
+    availability: 'ready',
+    sourceStatus: 'Questions and supplied provisional key imported',
   },
 ];
 

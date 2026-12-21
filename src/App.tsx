@@ -6,7 +6,6 @@ import {
   clearActiveSession,
   clearCustomAnswerKey,
   loadActiveSession,
-  loadCustomAnswerKey,
   loadHistoryEntries,
   saveActiveSession,
   saveCustomAnswerKey,
@@ -31,8 +30,7 @@ function createInitialSession(
   questions: Question[],
   candidateName: string,
   mode: ExamMode,
-  durationMinutes: number,
-  customAnswerKey?: Record<number, 1 | 2 | 3 | 4>
+  durationMinutes: number
 ): ExamSession {
   const now = Date.now();
   const firstQuestion = questions[0];
@@ -57,7 +55,6 @@ function createInitialSession(
     warned30: false,
     warned10: false,
     submitted: false,
-    customAnswerKey,
   };
 }
 
@@ -131,10 +128,7 @@ export const App: React.FC = () => {
     setSelectedCandidateId(paper.candidateId);
     setSelectedPaper(paper);
 
-    const [savedActive, savedKey] = await Promise.all([
-      loadActiveSession(paper.candidateId, paper.id),
-      loadCustomAnswerKey(paper.candidateId, paper.id),
-    ]);
+    const savedActive = await loadActiveSession(paper.candidateId, paper.id);
 
     if (savedActive && !savedActive.submitted && Date.now() >= savedActive.endTimestamp) {
       const finalized: ExamSession = {
@@ -149,14 +143,13 @@ export const App: React.FC = () => {
       setHistory((previous) => [finalized, ...previous.filter((item) => item.id !== finalized.id)]);
       setActiveSession(null);
       setResultSession(finalized);
-      setCustomAnswerKey(savedKey);
       setScreen('result');
       return;
     }
 
     setActiveSession(savedActive && !savedActive.submitted ? savedActive : null);
     setResultSession(null);
-    setCustomAnswerKey(savedKey);
+    setCustomAnswerKey(null);
     setScreen('instructions');
   };
 
@@ -168,9 +161,9 @@ export const App: React.FC = () => {
       selectedPaperContent.questions,
       selectedCandidate.displayName,
       mode,
-      durationMinutes,
-      customAnswerKey?.answers
+      durationMinutes
     );
+    setCustomAnswerKey(null);
     setActiveSession(newSession);
     void saveActiveSession(newSession);
     setScreen('exam');
@@ -235,15 +228,15 @@ export const App: React.FC = () => {
   }
 
   if (screen === 'exam' && activeSession && selectedPaperContent) {
-    return <ExamInterface questions={selectedPaperContent.questions} sections={selectedPaperContent.sections} readingPassages={selectedPaperContent.readingPassages} session={activeSession} onUpdateSession={handleUpdateSession} onSubmitExam={handleSubmitExam} />;
+    return <ExamInterface questions={selectedPaperContent.questions} sections={selectedPaperContent.sections} readingPassages={selectedPaperContent.readingPassages} paperTitle={selectedPaperContent.meta.shortTitle} session={activeSession} onUpdateSession={handleUpdateSession} onSubmitExam={handleSubmitExam} />;
   }
 
   if (screen === 'result' && resultSession && selectedPaperContent) {
-    return <ResultPage questions={selectedPaperContent.questions} sections={selectedPaperContent.sections} readingPassages={selectedPaperContent.readingPassages} paperMeta={selectedPaperContent.meta} session={resultSession} customAnswerKey={customAnswerKey} onApplyCustomKey={handleApplyCustomKey} onResetCustomKey={handleResetCustomKey} onRetake={() => { setResultSession(null); setScreen('instructions'); }} onBackHome={() => { setResultSession(null); setScreen('dashboard'); }} />;
+    return <ResultPage key={resultSession.id} questions={selectedPaperContent.questions} sections={selectedPaperContent.sections} readingPassages={selectedPaperContent.readingPassages} paperMeta={selectedPaperContent.meta} session={resultSession} customAnswerKey={customAnswerKey} onApplyCustomKey={handleApplyCustomKey} onResetCustomKey={handleResetCustomKey} onRetake={() => { setResultSession(null); setScreen('instructions'); }} onBackHome={() => { setResultSession(null); setScreen('dashboard'); }} />;
   }
 
   if (screen === 'instructions' && selectedPaper && selectedPaperContent) {
-    return <InstructionsPage questions={selectedPaperContent.questions} sections={selectedPaperContent.sections} paperMeta={selectedPaperContent.meta} candidateName={selectedCandidate.displayName} activeSession={activeSession} history={selectedPaperHistory} onStartExam={handleStartExam} onResumeExam={handleResumeExam} onDiscardActiveSession={handleDiscardActiveSession} onOpenHistoryResult={(entry) => { setResultSession(entry); setScreen('result'); }} onBackToDashboard={() => setScreen('dashboard')} canInstallPwa={Boolean(deferredPrompt)} onInstallPwa={handleInstallPwa} />;
+    return <InstructionsPage questions={selectedPaperContent.questions} sections={selectedPaperContent.sections} paperMeta={selectedPaperContent.meta} candidateName={selectedCandidate.displayName} activeSession={activeSession} history={selectedPaperHistory} onStartExam={handleStartExam} onResumeExam={handleResumeExam} onDiscardActiveSession={handleDiscardActiveSession} onOpenHistoryResult={(entry) => { setCustomAnswerKey(null); setResultSession(entry); setScreen('result'); }} onBackToDashboard={() => setScreen('dashboard')} canInstallPwa={Boolean(deferredPrompt)} onInstallPwa={handleInstallPwa} />;
   }
 
   if (screen === 'dashboard') {

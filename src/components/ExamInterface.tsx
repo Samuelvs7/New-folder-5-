@@ -28,10 +28,11 @@ import {
   getQuestionStatus,
   getStatusCounts,
 } from '../utils/examLogic';
-import { RichText } from './RichText';
+import { OriginalQuestion, RichText } from './RichText';
 import { QuestionPalette } from './QuestionPalette';
 
 interface ExamInterfaceProps {
+  paperTitle: string;
   questions: Question[];
   sections: SectionDefinition[];
   readingPassages: Record<string, ReadingPassage>;
@@ -41,6 +42,7 @@ interface ExamInterfaceProps {
 }
 
 export const ExamInterface: React.FC<ExamInterfaceProps> = ({
+  paperTitle,
   questions,
   sections,
   readingPassages,
@@ -101,7 +103,7 @@ export const ExamInterface: React.FC<ExamInterfaceProps> = ({
         setWarningModal({
           title: '30 Minutes Remaining',
           message:
-            'You have 30 minutes left to complete your AP DSC School Assistant – English examination. Please review your remaining questions.',
+            'You have 30 minutes left. Please review your remaining questions.',
         });
       } else if (rem <= 600 && rem > 0 && !session.warned10) {
         onUpdateSession((prev) => ({ ...prev, warned10: true }));
@@ -280,7 +282,7 @@ export const ExamInterface: React.FC<ExamInterfaceProps> = ({
           {/* Left: Exam & Candidate */}
           <div className="min-w-0 flex-1">
             <h1 className="text-xs sm:text-sm font-extrabold leading-tight truncate">
-              AP DSC SA – English
+              {paperTitle}
             </h1>
             <p className="text-[10px] sm:text-xs text-blue-100 truncate">
               {session.candidateName} · Q.{currentQuestion.id}/{questions.length} ·{' '}
@@ -448,6 +450,7 @@ export const ExamInterface: React.FC<ExamInterfaceProps> = ({
                 <p className="text-[16px] sm:text-lg font-semibold text-slate-900 leading-relaxed">
                   <RichText text={currentQuestion.text} />
                 </p>
+                <OriginalQuestion key={currentQuestion.id} question={currentQuestion} />
                 {currentQuestion.subText && (
                   <p className="text-[15px] sm:text-base font-medium text-slate-700 leading-relaxed">
                     <RichText text={currentQuestion.subText} />

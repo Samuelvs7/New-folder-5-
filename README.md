@@ -1,6 +1,32 @@
-# AP DSC School Assistant – English CBT Exam Simulator
+# DSC Exam Arena · AP DSC CBT Exam Simulator
 
-A lightweight, **mobile-first** Computer-Based Test (CBT) web application and installable PWA simulating the **Andhra Pradesh Government AP DSC School Assistant (SA) – English** examination.
+A lightweight, **mobile-first** Computer-Based Test (CBT) web application and installable PWA for previous-year Andhra Pradesh DSC papers. Syam Manoj has the English papers, and Suma has the Hindi papers.
+
+## Hindi Papers for Suma
+
+- **TGT Hindi · 11 June 2025 · Shift 1:** 160 questions, 0.5 marks each, 80 total, 150 minutes. Searchable transcription with original question images for the items that need them. The PDF marks an answer for every question.
+- **SA Hindi · 8 June 2025 · Shift 1:** 159 questions, 150 minutes, 80 maximum marks. The source says AP DSC deleted Q9; each displayed prompt and its four printed options are preserved in a question crop. The School Education Department final key is stored in `private/` and loaded after submission in local development and preview. Q20, Q48 and Q49 have multiple accepted options in the key, so the current single-answer scorer leaves those three unscored.
+- **SA Hindi Pandit · 2012:** 160 questions, one mark each, 160 total, 150 minutes. The scanned booklet has handwritten marks but no answer-key section, so no answer is loaded or inferred.
+
+Answer-key files stay in `private/` and are excluded from Git and the production build. On static hosting, choose the relevant private JSON file in the result screen to score a paper.
+
+## English Answer Keys for Syam Manoj
+
+The supplied 2018 and 2019 DOCX files each contain answers for all 160 questions and confidence ratings. Both files explicitly say their keys were independently prepared and are not official. The result screen labels the scores as provisional and shows the confidence rating per question. The 2018 file has 7 Low-confidence items and says High does not mean externally verified. The 2019 file has 9 Low-confidence items and flags 32 for verification. Local development and preview servers load these keys after submission. For static hosting, choose the relevant JSON file from `private/` on the result screen.
+
+## English Paper for Syam Manoj
+
+The 2012 Booklet A paper is imported with 160 questions, two reading passages, one mark per question, and a 150-minute timer. Its supplied DOCX key is independently prepared and nonofficial, with High, Medium and Low confidence ratings. The result screen labels scoring as provisional and shows the confidence rating for each answer. The DOCX says the handwritten ticks on the scanned paper were not used as the answer key. Local development and preview servers load the private key after submission.
+
+## Importing SA Hindi 2025
+
+To recreate the per-question source images and private final key from the supplied PDF, run:
+
+```bash
+python scripts/import-sa-hindi-2025.py "path/to/LearnWithAnil AP DSC SA Hindi 2025 PDF.pdf"
+```
+
+The import checks the source identity, question numbering, deleted Q9, and the three multiple-answer key entries before writing files.
 
 ## Extracted Paper Summary
 

@@ -9,9 +9,10 @@ export const PAPER_META = {
   officialDurationMinutes: 150,
   marksPerQuestion: 0.5,
   totalMarks: 80,
-  hasOfficialAnswerKeyInDocument: false,
+  answerKeySourceLabel: null,
+  answerKeyIsProvisional: false,
   referenceKeyNote:
-    'The uploaded 46-page PDF contains all 160 questions without an official answer key or explanations. No answers have been invented. After submitting, every question without a key is clearly marked "Answer Key Not Available". You can optionally import the official AP DSC Final Key on the Result page to unlock automated scoring.',
+    'The uploaded 46-page PDF does not contain an answer key. Questions remain unscored until an answer key is imported after submission.',
 };
 
 export const AP_DSC_SECTIONS: SectionDefinition[] = [

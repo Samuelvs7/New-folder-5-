@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   CheckCircle2,
@@ -31,8 +31,9 @@ import {
   formatMarks,
   getEffectiveCorrectAnswer,
 } from '../utils/examLogic';
-import { RichText } from './RichText';
+import { OriginalQuestion, RichText } from './RichText';
 import { AnswerKeyModal } from './AnswerKeyModal';
+import { loadCustomAnswerKey } from '../services/storage';
 
 interface ResultPageProps {
   questions: Question[];
@@ -65,6 +66,66 @@ export const ResultPage: React.FC<ResultPageProps> = ({
   const [sectionFilter, setSectionFilter] = useState<SectionId | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [keyModalOpen, setKeyModalOpen] = useState(false);
+  const [keyLoading, setKeyLoading] = useState(
+    paperMeta.answerKeySourceLabel !== null && session.submitted && !customAnswerKey
+  );
+
+  useEffect(() => {
+    if (!paperMeta.answerKeySourceLabel || !session.submitted || customAnswerKey) return;
+    let current = true;
+    setKeyLoading(true);
+    void (async () => {
+      try {
+        const saved = await loadCustomAnswerKey(session.candidateId, session.paperId);
+        if (saved) {
+          if (current) onApplyCustomKey(saved);
+          return;
+        }
+        const response = await fetch('/api/private/answer-key', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          body: JSON.stringify({ candidateId: session.candidateId, paperId: session.paperId, sessionId: session.id }),
+        });
+        if (!response.ok) return;
+        const data = (await response.json()) as {
+          answers?: Record<string, unknown>;
+          confidence?: Record<string, unknown>;
+          sourceLabel?: string;
+          isProvisional?: boolean;
+        };
+        if (!data.answers) return;
+        const answers: Record<number, 1 | 2 | 3 | 4> = {};
+        const confidence: Record<number, 'High' | 'Medium' | 'Low'> = {};
+        const questionIds = new Set(questions.map((question) => question.id));
+        for (const [rawId, answer] of Object.entries(data.answers)) {
+          const id = Number(rawId);
+          if (!questionIds.has(id) || (answer !== 1 && answer !== 2 && answer !== 3 && answer !== 4)) return;
+          answers[id] = answer;
+        }
+        if (Object.keys(answers).length === 0) return;
+        for (const question of questions) {
+          const level = data.confidence?.[String(question.id)];
+          if (level !== undefined) {
+            if (level !== 'High' && level !== 'Medium' && level !== 'Low') return;
+            confidence[question.id] = level;
+          }
+        }
+        if (current) onApplyCustomKey({
+          updatedAt: Date.now(),
+          sourceLabel: data.sourceLabel ?? paperMeta.answerKeySourceLabel ?? 'Supplied answer key',
+          answers,
+          confidence: Object.keys(confidence).length ? confidence : undefined,
+          isProvisional: data.isProvisional ?? paperMeta.answerKeyIsProvisional,
+        });
+      } catch {
+        // Static hosting has no private key endpoint. The result page remains available for manual key import.
+      } finally {
+        if (current) setKeyLoading(false);
+      }
+    })();
+    return () => { current = false; };
+  }, [session.id, session.submitted, session.candidateId, session.paperId, paperMeta.answerKeySourceLabel, paperMeta.answerKeyIsProvisional, customAnswerKey, questions.length, onApplyCustomKey]);
 
   const effectiveKeyMap = customAnswerKey?.answers ?? session.customAnswerKey;
 
@@ -74,6 +135,8 @@ export const ResultPage: React.FC<ResultPageProps> = ({
   );
 
   const hasAnyKeys = summary.keyAvailableCount > 0;
+  const provisionalKey = customAnswerKey?.isProvisional ?? paperMeta.answerKeyIsProvisional;
+  const keyConfidence = customAnswerKey?.confidence;
   const scorePercent =
     summary.scorableMaxMarks > 0
       ? (summary.marksObtained / summary.scorableMaxMarks) * 100
@@ -110,9 +173,10 @@ export const ResultPage: React.FC<ResultPageProps> = ({
       'Question No',
       'Section',
       'Selected Option',
-      'Correct Option',
+      provisionalKey ? 'Supplied Key Option' : 'Correct Option',
       'Status',
       'Marks Awarded',
+      'Key Confidence',
     ];
     const rows = questions.map((q) => {
       const sec = sections.find((s) => s.id === q.sectionId)?.name ?? q.sectionId;
@@ -127,10 +191,10 @@ export const ResultPage: React.FC<ResultPageProps> = ({
         status = 'Answer Key Not Available';
         marks = 'N/A';
       } else if (sel === cor) {
-        status = 'Correct';
+        status = provisionalKey ? 'Matches supplied key' : 'Correct';
         marks = q.marks;
       } else {
-        status = 'Incorrect';
+        status = provisionalKey ? 'Differs from supplied key' : 'Incorrect';
         marks = 0;
       }
       return [
@@ -140,6 +204,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
         cor ?? 'Answer Key Not Available',
         `"${status}"`,
         marks,
+        keyConfidence?.[q.id] ?? '',
       ].join(',');
     });
     const csv = [header.join(','), ...rows].join('\n');
@@ -168,7 +233,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
                 Examination Result &amp; Answer Review
               </h1>
               <p className="text-[11px] sm:text-xs text-blue-100">
-                {session.candidateName} · AP DSC School Assistant – English
+                {session.candidateName} · {paperMeta.shortTitle}
                 {session.autoSubmitted && (
                   <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-400 text-cbt-navy font-bold text-[10px]">
                     AUTO-SUBMITTED
@@ -205,9 +270,11 @@ export const ResultPage: React.FC<ResultPageProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Total Marks Obtained
+                {provisionalKey ? 'Estimated Marks from Supplied Key' : 'Total Marks Obtained'}
               </p>
-              {hasAnyKeys ? (
+              {keyLoading ? (
+                <p className="mt-2 text-sm font-semibold text-slate-600">Loading the answer key from the uploaded paper…</p>
+              ) : hasAnyKeys ? (
                 <>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span className="text-4xl sm:text-5xl font-extrabold text-cbt-navy">
@@ -218,7 +285,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm font-semibold text-emerald-700 mt-1">
-                    {scorePercent.toFixed(1)}% Score on {summary.keyAvailableCount} keyed question
+                    {scorePercent.toFixed(1)}% {provisionalKey ? 'estimate using' : 'score on'} {summary.keyAvailableCount} keyed question
                     {summary.keyAvailableCount === 1 ? '' : 's'} · Attempted {summary.answeredCount}{' '}
                     of {summary.totalQuestions}
                     {summary.keyMissingCount > 0 && ` (${summary.keyMissingCount} pending key)`}
@@ -248,8 +315,8 @@ export const ResultPage: React.FC<ResultPageProps> = ({
               >
                 <KeyRound className="w-4 h-4" />
                 {overrideCount > 0
-                  ? `Edit Official Key (${overrideCount})`
-                  : 'Import Official Answer Key'}
+                  ? `Edit Answer Key (${overrideCount})`
+                  : 'Import Answer Key'}
               </button>
               <button
                 type="button"
@@ -268,14 +335,14 @@ export const ResultPage: React.FC<ResultPageProps> = ({
               <p className="text-xl font-extrabold text-emerald-800">
                 {hasAnyKeys ? summary.correctCount : '—'}
               </p>
-              <p className="text-[11px] font-semibold text-emerald-700">Correct</p>
+              <p className="text-[11px] font-semibold text-emerald-700">{provisionalKey ? 'Matches key' : 'Correct'}</p>
             </div>
             <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-center">
               <XCircle className="w-4 h-4 text-red-600 mx-auto mb-1" />
               <p className="text-xl font-extrabold text-red-800">
                 {hasAnyKeys ? summary.incorrectCount : '—'}
               </p>
-              <p className="text-[11px] font-semibold text-red-700">Incorrect</p>
+              <p className="text-[11px] font-semibold text-red-700">{provisionalKey ? 'Differs from key' : 'Incorrect'}</p>
             </div>
             <div className="p-3 rounded-xl bg-slate-100 border border-slate-300 text-center">
               <MinusCircle className="w-4 h-4 text-slate-600 mx-auto mb-1" />
@@ -289,7 +356,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
                   ? `${summary.accuracy.toFixed(1)}%`
                   : '—'}
               </p>
-              <p className="text-[11px] font-semibold text-blue-800">Accuracy</p>
+              <p className="text-[11px] font-semibold text-blue-800">{provisionalKey ? 'Key match rate' : 'Accuracy'}</p>
             </div>
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-center col-span-2 sm:col-span-1">
               <Clock className="w-4 h-4 text-amber-700 mx-auto mb-1" />
@@ -304,13 +371,15 @@ export const ResultPage: React.FC<ResultPageProps> = ({
             <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <span>
               <strong>Answer Key Status:</strong>{' '}
-              {hasAnyKeys
-                ? `${summary.keyAvailableCount} of ${summary.totalQuestions} questions have verified keys loaded (${customAnswerKey?.sourceLabel ?? 'Imported Official Key'}). ${
+              {keyLoading
+                ? `Loading ${paperMeta.answerKeySourceLabel ?? 'the answer key'}…`
+                : hasAnyKeys
+                ? `${summary.keyAvailableCount} of ${summary.totalQuestions} questions have answers loaded (${customAnswerKey?.sourceLabel ?? paperMeta.answerKeySourceLabel ?? 'Imported answer key'}). ${provisionalKey ? 'This key is nonofficial, so the score is provisional. ' : ''}${
                     summary.keyMissingCount > 0
                       ? `${summary.keyMissingCount} questions remain marked "Answer Key Not Available".`
                       : 'All questions are scored.'
                   }`
-                : 'The uploaded 2018 PDF did NOT contain an official answer key or explanations. To strictly avoid inventing answers, every question is marked "Answer Key Not Available" below while preserving your exact submitted responses. Import the official AP DSC Final Key anytime using the button above to unlock automated green/red scoring.'}
+                : paperMeta.referenceKeyNote + ' If the automatic local key is unavailable, use Import Answer Key.'}
             </span>
           </div>
         </section>
@@ -320,7 +389,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
           <div className="px-4 py-3 bg-slate-50 border-b border-cbt-border flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-slate-900">Section-Wise Summary</h2>
             <span className="text-[11px] font-semibold text-slate-500">
-              {hasAnyKeys ? 'Scored from Imported Official Key' : 'Attempt Status'}
+              {hasAnyKeys ? (provisionalKey ? 'Estimate from supplied key' : 'Scored from answer key') : 'Attempt Status'}
             </span>
           </div>
           <div className="divide-y divide-slate-100">
@@ -344,7 +413,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
                       <p className="text-[11px] text-slate-500">
                         Q.{sr.section.questionRange} · Attempted {sr.attempted}/{sr.total} ·{' '}
                         {hasSecKey
-                          ? `${sr.correct} Correct · ${sr.incorrect} Incorrect · Accuracy ${sr.accuracy.toFixed(0)}%`
+                          ? `${sr.correct} ${provisionalKey ? 'Match' : 'Correct'} · ${sr.incorrect} ${provisionalKey ? 'Mismatch' : 'Incorrect'} · ${provisionalKey ? 'Match rate' : 'Accuracy'} ${sr.accuracy.toFixed(0)}%`
                           : `${sr.unanswered} Unanswered · Answer Key Not Available`}
                       </p>
                     </div>
@@ -413,8 +482,8 @@ export const ResultPage: React.FC<ResultPageProps> = ({
               {(
                 [
                   { id: 'all', label: `All Questions (${summary.totalQuestions})` },
-                  { id: 'correct', label: `Correct Answers (${hasAnyKeys ? summary.correctCount : 0})` },
-                  { id: 'incorrect', label: `Incorrect Answers (${hasAnyKeys ? summary.incorrectCount : 0})` },
+                  { id: 'correct', label: `${provisionalKey ? 'Matches Supplied Key' : 'Correct Answers'} (${hasAnyKeys ? summary.correctCount : 0})` },
+                  { id: 'incorrect', label: `${provisionalKey ? 'Differs from Supplied Key' : 'Incorrect Answers'} (${hasAnyKeys ? summary.incorrectCount : 0})` },
                   { id: 'unattempted', label: `Unattempted Questions (${summary.unansweredCount})` },
                 ] as { id: ReviewFilter; label: string }[]
               ).map((tab) => (
@@ -453,8 +522,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
               </p>
               {(reviewFilter === 'correct' || reviewFilter === 'incorrect') && !hasAnyKeys && (
                 <p className="text-xs text-slate-500">
-                  No official answer key is loaded yet. Import the official AP DSC Final Key to
-                  filter Correct and Incorrect answers.
+                  No answer key is loaded yet. Import an answer key to filter these answers.
                 </p>
               )}
             </div>
@@ -496,16 +564,21 @@ export const ResultPage: React.FC<ResultPageProps> = ({
                           Marked
                         </span>
                       )}
+                      {keyConfidence?.[q.id] && (
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${keyConfidence[q.id] === 'Low' ? 'bg-amber-100 text-amber-900' : keyConfidence[q.id] === 'Medium' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                          Key confidence · {keyConfidence[q.id]}
+                        </span>
+                      )}
                     </div>
 
                     {/* Status Badge: Green / Red / Grey / Key Not Available */}
                     {isCorrect ? (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Correct (+{q.marks})
+                        <CheckCircle2 className="w-3.5 h-3.5" /> {provisionalKey ? 'Matches supplied key' : `Correct (+${q.marks})`}
                       </span>
                     ) : isIncorrect ? (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800">
-                        <XCircle className="w-3.5 h-3.5" /> Incorrect (0)
+                        <XCircle className="w-3.5 h-3.5" /> {provisionalKey ? 'Differs from supplied key' : 'Incorrect (0)'}
                       </span>
                     ) : isUnanswered ? (
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700">
@@ -534,6 +607,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
                     <p className="text-sm sm:text-base font-semibold text-slate-900 leading-relaxed">
                       <RichText text={q.text} />
                     </p>
+                    <OriginalQuestion question={q} />
                     {q.subText && (
                       <p className="text-xs sm:text-sm font-medium text-slate-700 leading-relaxed">
                         <RichText text={q.subText} />
@@ -576,7 +650,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
                             <RichText text={opt} />
                             {isOptCorrect && (
                               <span className="block text-[10px] font-bold text-emerald-700 uppercase mt-0.5">
-                                Correct Answer
+                                {provisionalKey ? 'Answer from supplied key' : 'Correct Answer'}
                               </span>
                             )}
                             {isOptSelected && hasKey && !isOptCorrect && (
@@ -615,7 +689,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
                           hasKey ? 'text-emerald-800' : 'text-amber-900'
                         }`}
                       >
-                        Correct Answer:
+                        {provisionalKey ? 'Supplied answer:' : 'Correct Answer:'}
                       </span>
                       <span
                         className={`font-bold ${
@@ -635,7 +709,7 @@ export const ResultPage: React.FC<ResultPageProps> = ({
                     </div>
                   ) : (
                     <p className="text-[11px] text-slate-500 italic px-1">
-                      Detailed explanation not available in the uploaded document.
+                      {provisionalKey ? 'Explanation is not included in this exam review.' : 'Detailed explanation not available in the uploaded document.'}
                     </p>
                   )}
                 </article>

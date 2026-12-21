@@ -41,7 +41,7 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({ candidat
 
       <main className="mx-auto max-w-6xl px-4 py-7 pb-12 sm:px-6">
         <div className="mb-5 flex items-end justify-between gap-3">
-          <div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-cbt-blue">{candidate.subject} previous-year papers</p><h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900">Choose a separate paper mode</h2></div>
+          <div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-cbt-blue">{isSyam ? 'English' : 'Hindi'} previous-year papers</p><h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900">Choose a paper</h2></div>
           <span className="hidden rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-cbt-blue sm:block">Separate sessions &amp; results</span>
         </div>
 
@@ -78,8 +78,8 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({ candidat
           })}
         </div>
 
-        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-950"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-cbt-blue" /><p><strong>Paper separation is on.</strong> Each paper retains its own timer session, answer key and result history. The 2019 and 2012 cards will become playable only after their uploaded questions are checked and imported.</p></div>
-        {candidate.id === 'suma' && <div className="mt-6 flex items-start gap-3 rounded-2xl border border-violet-100 bg-violet-50 p-4 text-sm text-violet-950"><FileClock className="mt-0.5 h-5 w-5 shrink-0 text-violet-700" /><p><strong>Hindi papers are not added yet.</strong> Upload a Hindi paper when ready and it can be added to this separate dashboard.</p></div>}
+        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-950"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-cbt-blue" /><p>Each paper saves its own timer, answers and results on this device.</p></div>
+        {!isSyam && <div className="mt-4 flex items-start gap-3 rounded-2xl border border-violet-100 bg-violet-50 p-4 text-sm text-violet-950"><FileClock className="mt-0.5 h-5 w-5 shrink-0 text-violet-700" /><p>Keep practising! More previous-year papers are coming soon.</p></div>}
       </main>
     </div>
   );

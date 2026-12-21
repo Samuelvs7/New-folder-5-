@@ -3,6 +3,33 @@ import { X, RotateCcw, Check, AlertCircle } from 'lucide-react';
 import { parseAnswerKeyText } from '../utils/examLogic';
 import type { AnswerKeyOverrideStore } from '../types/exam';
 
+function parseAnswerKeyInput(raw: string): {
+  answers: Record<number, 1 | 2 | 3 | 4>;
+  confidence?: Record<number, 'High' | 'Medium' | 'Low'>;
+  sourceLabel?: string;
+  isProvisional?: boolean;
+} {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('{')) return { answers: parseAnswerKeyText(raw) };
+  const value = JSON.parse(trimmed) as Record<string, unknown>;
+  if (!value.answers || typeof value.answers !== 'object' || Array.isArray(value.answers)) {
+    return { answers: parseAnswerKeyText(raw) };
+  }
+  const answers = parseAnswerKeyText(JSON.stringify(value.answers));
+  const confidence: Record<number, 'High' | 'Medium' | 'Low'> = {};
+  if (value.confidence && typeof value.confidence === 'object' && !Array.isArray(value.confidence)) {
+    for (const [id, level] of Object.entries(value.confidence as Record<string, unknown>)) {
+      if (level === 'High' || level === 'Medium' || level === 'Low') confidence[Number(id)] = level;
+    }
+  }
+  return {
+    answers,
+    confidence: Object.keys(confidence).length ? confidence : undefined,
+    sourceLabel: typeof value.sourceLabel === 'string' ? value.sourceLabel : undefined,
+    isProvisional: value.isProvisional === true,
+  };
+}
+
 interface AnswerKeyModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -20,7 +47,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
 }) => {
   const [rawInput, setRawInput] = useState('');
   const [sourceLabel, setSourceLabel] = useState(
-    currentOverride?.sourceLabel ?? 'AP DSC 2018 Official Final Key'
+    currentOverride?.sourceLabel ?? 'Answer Key'
   );
   const [error, setError] = useState<string | null>(null);
   const [previewCount, setPreviewCount] = useState<number | null>(null);
@@ -35,8 +62,9 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
       return;
     }
     try {
-      const parsed = parseAnswerKeyText(value);
-      setPreviewCount(Object.keys(parsed).length);
+      const parsed = parseAnswerKeyInput(value);
+      setPreviewCount(Object.keys(parsed.answers).length);
+      if (parsed.sourceLabel) setSourceLabel(parsed.sourceLabel);
     } catch {
       setPreviewCount(null);
       setError('Invalid JSON format. Check brackets and quotes.');
@@ -45,20 +73,22 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
 
   const handleApply = () => {
     try {
-      const parsed = parseAnswerKeyText(rawInput);
-      const count = Object.keys(parsed).length;
+      const parsed = parseAnswerKeyInput(rawInput);
+      const count = Object.keys(parsed.answers).length;
       if (count === 0) {
         setError('No valid question–option pairs found. Example: 1-1, 2:4, 3 D or {"1": 1, "2": 4}');
         return;
       }
       const merged: Record<number, 1 | 2 | 3 | 4> = {
         ...(currentOverride?.answers ?? {}),
-        ...parsed,
+        ...parsed.answers,
       };
       onApplyOverride({
         updatedAt: Date.now(),
-        sourceLabel: sourceLabel.trim() || 'Imported Official Answer Key',
+        sourceLabel: sourceLabel.trim() || 'Imported Answer Key',
         answers: merged,
+        confidence: { ...(currentOverride?.confidence ?? {}), ...(parsed.confidence ?? {}) },
+        isProvisional: parsed.isProvisional ?? currentOverride?.isProvisional,
       });
       setRawInput('');
       setPreviewCount(null);
@@ -80,7 +110,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
       <div className="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
         <div className="flex items-center justify-between px-4 py-3.5 bg-cbt-navy text-white">
           <h3 id="answer-key-modal-title" className="font-bold text-sm sm:text-base">
-            Import Official Answer Key
+            Import Answer Key
           </h3>
           <button
             type="button"
@@ -94,8 +124,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
 
         <div className="p-4 overflow-y-auto space-y-4">
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            The uploaded 2018 PDF did not include an answer key sheet, so no answers were invented.
-            Paste your official AP DSC answer key below (partial or all 160 questions) to score your
+            Paste the official answer key below (partial or all questions) to score your
             submitted responses immediately in Green / Red / Grey.
           </p>
 
@@ -121,6 +150,24 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
           )}
 
           <div>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              Choose answer key JSON file
+              <input
+                type="file"
+                accept=".json,application/json"
+                className="sr-only"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  handlePreview(await file.text());
+                  if (!file.name.toLowerCase().endsWith('.json')) setSourceLabel(file.name);
+                  event.target.value = '';
+                }}
+              />
+            </label>
+          </div>
+
+          <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               Answer Key Source Label
             </label>
@@ -128,7 +175,7 @@ export const AnswerKeyModal: React.FC<AnswerKeyModalProps> = ({
               type="text"
               value={sourceLabel}
               onChange={(e) => setSourceLabel(e.target.value)}
-              placeholder="e.g. AP DSC 2018 Official Final Key"
+              placeholder="e.g. Official answer key"
               className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cbt-blue"
             />
           </div>

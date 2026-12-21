@@ -29,10 +29,13 @@ export interface Question {
   text: string;
   /** Optional sub-prompt line (e.g., "Choose the correct synonym...") */
   subText?: string;
+  /** Original unmarked question and options for checking typography and layout. */
+  originalImage?: string;
+  showOriginal?: boolean;
   options: [string, string, string, string];
   /**
    * 1-based option index (1..4) ONLY when provided in the uploaded document.
-   * null when the uploaded document does not include an official answer key.
+   * Also null for keys held separately until the result screen.
    */
   officialAnswer: 1 | 2 | 3 | 4 | null;
   /**
@@ -123,4 +126,6 @@ export interface AnswerKeyOverrideStore {
   updatedAt: number;
   sourceLabel: string;
   answers: Record<number, 1 | 2 | 3 | 4>;
+  confidence?: Record<number, 'High' | 'Medium' | 'Low'>;
+  isProvisional?: boolean;
 }
