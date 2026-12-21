@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, BookOpen, CheckCircle2, ClipboardList, Clock3, FileClock, LockKeyhole, Play, Trophy } from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle2, ClipboardList, Clock3, ExternalLink, FileClock, LockKeyhole, Play, Trophy } from 'lucide-react';
 import type { CandidateProfile, PaperDefinition } from '../data/portal';
 import type { ExamSession } from '../types/exam';
 import { FAMILY_MEMBERS } from '../data/family';
@@ -79,6 +79,23 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({ candidat
               </article>
             );
           })}
+          {!isSyam && (
+            <article className="flex flex-col overflow-hidden rounded-2xl border border-violet-200 bg-white shadow-sm">
+              <div className="bg-gradient-to-br from-violet-50 to-indigo-50 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-violet-700 text-white"><ClipboardList className="h-5 w-5" /></span>
+                  <span className="rounded-full bg-violet-100 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-violet-800">Google Drive</span>
+                </div>
+                <p className="mt-5 text-3xl font-black tracking-tight text-slate-900">2018</p>
+                <h3 className="mt-1 text-base font-extrabold text-slate-800">SA Hindi Paper</h3>
+              </div>
+              <div className="flex flex-1 items-end p-4">
+                <a href="https://drive.google.com/file/d/1jQjyc2WVugHGGUzbN9zh7rXURqGHtPnf/view?pli=1" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-violet-800 active:scale-[.99]">
+                  <ExternalLink className="h-4 w-4" /> OPEN PAPER LINK
+                </a>
+              </div>
+            </article>
+          )}
         </div>
 
         <div className="mt-6 flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-950"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-cbt-blue" /><p>Each paper saves its own timer, answers and results on this device.</p></div>
