@@ -16,8 +16,9 @@ import { HomePage } from './components/HomePage';
 import { InstructionsPage } from './components/InstructionsPage';
 import { ExamInterface } from './components/ExamInterface';
 import { ResultPage } from './components/ResultPage';
+import { PermissionGate, type PermissionStage } from './components/PermissionGate';
 
-type Screen = 'home' | 'dashboard' | 'instructions' | 'exam' | 'result';
+type Screen = 'home' | 'dashboard' | 'permission' | 'instructions' | 'exam' | 'result';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -61,6 +62,9 @@ function createInitialSession(
 export const App: React.FC = () => {
   const [hydrated, setHydrated] = useState(false);
   const [screen, setScreen] = useState<Screen>('home');
+  const [permissionStage, setPermissionStage] = useState<PermissionStage>('request');
+  const [permissionBackTo, setPermissionBackTo] = useState<Screen>('dashboard');
+  const [permissionGranted, setPermissionGranted] = useState(false);
   const [selectedCandidateId, setSelectedCandidateId] = useState<CandidateId>('syam-manoj');
   const [selectedPaper, setSelectedPaper] = useState<PaperDefinition | null>(null);
   const [activeSession, setActiveSession] = useState<ExamSession | null>(null);
@@ -92,7 +96,13 @@ export const App: React.FC = () => {
     (async () => {
       const savedHistory = await loadHistoryEntries();
       if (!mounted) return;
-      setHistory(savedHistory);
+      const normalizedHistory = savedHistory.map((entry) => {
+        const currentName = CANDIDATES.find((candidate) => candidate.id === entry.candidateId)?.displayName;
+        return currentName && entry.candidateName !== currentName
+          ? { ...entry, candidateName: currentName }
+          : entry;
+      });
+      setHistory(normalizedHistory);
       setHydrated(true);
     })();
     return () => { mounted = false; };
@@ -114,12 +124,24 @@ export const App: React.FC = () => {
     setDeferredPrompt(null);
   };
 
+  const handleContinueWithPermission = () => {
+    setPermissionGranted(true);
+    setScreen('instructions');
+  };
+
+  const handlePermissionBack = () => {
+    setPermissionStage('request');
+    setPermissionGranted(false);
+    setScreen(permissionBackTo);
+  };
+
   const handleOpenCandidate = (candidateId: CandidateId) => {
     setSelectedCandidateId(candidateId);
     setSelectedPaper(null);
     setActiveSession(null);
     setResultSession(null);
     setCustomAnswerKey(null);
+    setPermissionGranted(false);
     setScreen('dashboard');
   };
 
@@ -128,7 +150,12 @@ export const App: React.FC = () => {
     setSelectedCandidateId(paper.candidateId);
     setSelectedPaper(paper);
 
-    const savedActive = await loadActiveSession(paper.candidateId, paper.id);
+    const storedActive = await loadActiveSession(paper.candidateId, paper.id);
+    const displayName = getCandidate(paper.candidateId).displayName;
+    const savedActive = storedActive && storedActive.candidateName !== displayName
+      ? { ...storedActive, candidateName: displayName }
+      : storedActive;
+    if (savedActive && savedActive !== storedActive) void saveActiveSession(savedActive);
 
     if (savedActive && !savedActive.submitted && Date.now() >= savedActive.endTimestamp) {
       const finalized: ExamSession = {
@@ -143,18 +170,36 @@ export const App: React.FC = () => {
       setHistory((previous) => [finalized, ...previous.filter((item) => item.id !== finalized.id)]);
       setActiveSession(null);
       setResultSession(finalized);
+      setPermissionGranted(false);
       setScreen('result');
       return;
     }
 
-    setActiveSession(savedActive && !savedActive.submitted ? savedActive : null);
+    const resumableSession = savedActive && !savedActive.submitted ? savedActive : null;
+    setActiveSession(resumableSession);
     setResultSession(null);
     setCustomAnswerKey(null);
-    setScreen('instructions');
+    setPermissionGranted(false);
+    if (resumableSession) {
+      // Reopening an active attempt should go straight to its resume controls.
+      setScreen('instructions');
+      return;
+    }
+
+    setPermissionStage('request');
+    setPermissionBackTo('dashboard');
+    setScreen('permission');
   };
 
   const handleStartExam = (mode: ExamMode, durationMinutes: number) => {
     if (!selectedPaper || selectedPaper.availability !== 'ready' || !selectedPaperContent) return;
+    if (!permissionGranted) {
+      setPermissionStage('request');
+      setPermissionBackTo('instructions');
+      setScreen('permission');
+      return;
+    }
+    setPermissionGranted(false);
     const newSession = createInitialSession(
       selectedCandidateId,
       selectedPaper,
@@ -227,12 +272,16 @@ export const App: React.FC = () => {
     return <div className="flex min-h-[100dvh] items-center justify-center bg-slate-50 text-cbt-navy"><div className="space-y-2 text-center"><div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-cbt-blue border-t-transparent" /><p className="text-sm font-bold">Opening DSC Exam Arena...</p></div></div>;
   }
 
+  if (screen === 'permission' && selectedPaper) {
+    return <PermissionGate stage={permissionStage} onPay={() => setPermissionStage('approved')} onPayLater={() => setPermissionStage('rejected')} onContinue={handleContinueWithPermission} onGoBack={handlePermissionBack} />;
+  }
+
   if (screen === 'exam' && activeSession && selectedPaperContent) {
     return <ExamInterface questions={selectedPaperContent.questions} sections={selectedPaperContent.sections} readingPassages={selectedPaperContent.readingPassages} paperTitle={selectedPaperContent.meta.shortTitle} session={activeSession} onUpdateSession={handleUpdateSession} onSubmitExam={handleSubmitExam} />;
   }
 
   if (screen === 'result' && resultSession && selectedPaperContent) {
-    return <ResultPage key={resultSession.id} questions={selectedPaperContent.questions} sections={selectedPaperContent.sections} readingPassages={selectedPaperContent.readingPassages} paperMeta={selectedPaperContent.meta} session={resultSession} customAnswerKey={customAnswerKey} onApplyCustomKey={handleApplyCustomKey} onResetCustomKey={handleResetCustomKey} onRetake={() => { setResultSession(null); setScreen('instructions'); }} onBackHome={() => { setResultSession(null); setScreen('dashboard'); }} />;
+    return <ResultPage key={resultSession.id} questions={selectedPaperContent.questions} sections={selectedPaperContent.sections} readingPassages={selectedPaperContent.readingPassages} paperMeta={selectedPaperContent.meta} session={resultSession} customAnswerKey={customAnswerKey} onApplyCustomKey={handleApplyCustomKey} onResetCustomKey={handleResetCustomKey} onRetake={() => { setPermissionGranted(false); setPermissionStage('request'); setPermissionBackTo('result'); setScreen('permission'); }} onBackHome={() => { setResultSession(null); setScreen('dashboard'); }} />;
   }
 
   if (screen === 'instructions' && selectedPaper && selectedPaperContent) {

@@ -1,12 +1,14 @@
 # DSC Exam Arena · AP DSC CBT Exam Simulator
 
-A lightweight, **mobile-first** Computer-Based Test (CBT) web application and installable PWA for previous-year Andhra Pradesh DSC papers. Syam Manoj has the English papers, and Suma has the Hindi papers.
+A lightweight, **mobile-first** Computer-Based Test (CBT) web application and installable PWA for previous-year Andhra Pradesh DSC papers. Syam Manoj has the English papers, and Sumathi has the Hindi papers. Sonu is the simulated examination permission chief, and Samuyelu is the founder and technical director.
 
-## Hindi Papers for Suma
+## Hindi Papers for Sumathi
 
-- **TGT Hindi · 11 June 2025 · Shift 1:** 160 questions, 0.5 marks each, 80 total, 150 minutes. Searchable transcription with original question images for the items that need them. The PDF marks an answer for every question.
+- **TGT Hindi · 11 June 2025 · Shift 1:** 160 questions, 150 minutes, 80 maximum marks. Answers marked in the uploaded PDF are loaded after submission.
 - **SA Hindi · 8 June 2025 · Shift 1:** 159 questions, 150 minutes, 80 maximum marks. The source says AP DSC deleted Q9; each displayed prompt and its four printed options are preserved in a question crop. The School Education Department final key is stored in `private/` and loaded after submission in local development and preview. Q20, Q48 and Q49 have multiple accepted options in the key, so the current single-answer scorer leaves those three unscored.
 - **SA Hindi Pandit · 2012:** 160 questions, one mark each, 160 total, 150 minutes. The scanned booklet has handwritten marks but no answer-key section, so no answer is loaded or inferred.
+
+The TGT Hindi paper is available alongside the School Assistant Hindi papers in Sumathi's Hindi dashboard.
 
 Answer-key files stay in `private/` and are excluded from Git and the production build. On static hosting, choose the relevant private JSON file in the result screen to score a paper.
 

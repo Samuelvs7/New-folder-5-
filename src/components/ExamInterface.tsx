@@ -15,6 +15,8 @@ import {
   ChevronUp,
   BookOpen,
   Save,
+  Eye,
+  X,
 } from 'lucide-react';
 import type {
   ExamSession,
@@ -30,6 +32,18 @@ import {
 } from '../utils/examLogic';
 import { OriginalQuestion, RichText } from './RichText';
 import { QuestionPalette } from './QuestionPalette';
+import { FAMILY_MEMBERS } from '../data/family';
+
+const INVIGILATOR_MESSAGES = [
+  "Don't even think about cheating! I'm watching you! 😄",
+  'Eyes on your question paper, not somewhere else! 👀',
+  'Wrong answers are acceptable, but cheating is NOT! 😄',
+  'Candidate! Why are you looking around? Focus on your exam!',
+  "I'm watching every move. Give your best!",
+  "Remember, I'm the Invigilator. Call me SIR! 😄",
+  "Don't make me come to your examination desk!",
+  'Your answer sheet is between you and your knowledge. Not Google! 😄',
+];
 
 interface ExamInterfaceProps {
   paperTitle: string;
@@ -60,6 +74,8 @@ export const ExamInterface: React.FC<ExamInterfaceProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [passageExpanded, setPassageExpanded] = useState(true);
   const [saveTick, setSaveTick] = useState(0);
+  const [invigilatorOpen, setInvigilatorOpen] = useState(false);
+  const [invigilatorMessage, setInvigilatorMessage] = useState(INVIGILATOR_MESSAGES[0]);
 
   const mainScrollRef = useRef<HTMLDivElement>(null);
   const autoSubmittedRef = useRef(false);
@@ -273,6 +289,15 @@ export const ExamInterface: React.FC<ExamInterfaceProps> = ({
       : 'bg-white text-cbt-navy border-blue-200';
 
   const currentStatus = getQuestionStatus(currentResponse);
+  const sonu = FAMILY_MEMBERS.find((member) => member.id === 'sonu')!;
+
+  const toggleInvigilator = () => {
+    if (!invigilatorOpen) {
+      const nextMessages = INVIGILATOR_MESSAGES.filter((message) => message !== invigilatorMessage);
+      setInvigilatorMessage(nextMessages[Math.floor(Math.random() * nextMessages.length)]);
+    }
+    setInvigilatorOpen((open) => !open);
+  };
 
   return (
     <div className="h-[100dvh] flex flex-col bg-cbt-surface overflow-hidden">
@@ -311,6 +336,17 @@ export const ExamInterface: React.FC<ExamInterfaceProps> = ({
               className="flex p-2 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/30 transition"
             >
               {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleInvigilator}
+              title={invigilatorOpen ? 'Close invigilator message' : 'Open invigilator message'}
+              aria-label={invigilatorOpen ? 'Close invigilator message' : 'Open invigilator message'}
+              aria-expanded={invigilatorOpen}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10 transition hover:bg-white/20 active:bg-white/30"
+            >
+              <Eye className="h-4 w-4" />
             </button>
 
             <button
@@ -367,6 +403,20 @@ export const ExamInterface: React.FC<ExamInterfaceProps> = ({
             );
           })}
         </div>
+        {invigilatorOpen && (
+          <div className="border-t border-white/10 bg-[#0a3475] px-3 py-2">
+            <div className="mx-auto flex max-w-5xl items-center gap-2 rounded-xl border border-sky-200/20 bg-white/10 px-2 py-1.5">
+              <img src={sonu.photo} alt="Sonu, your invigilator" className="h-9 w-9 shrink-0 rounded-full border border-white/60 object-cover object-center" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[9px] font-black tracking-[0.12em] text-amber-200">YOUR INVIGILATOR 👀</p>
+                <p className="text-[10px] leading-4 text-white sm:text-xs">{invigilatorMessage}</p>
+              </div>
+              <button type="button" onClick={() => setInvigilatorOpen(false)} aria-label="Close invigilator panel" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/10 hover:bg-white/20">
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Main Split Workspace (Mobile: Full width | Desktop: Question + Fixed Palette) */}

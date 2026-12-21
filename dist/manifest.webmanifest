@@ -1,7 +1,7 @@
 {
   "name": "DSC Exam Arena",
   "short_name": "DSC Arena",
-  "description": "A mobile-first personal AP DSC examination portal with separately stored candidate dashboards and previous-year paper practice.",
+  "description": "Your Practice. Your Preparation. Your Success. Family-owned AP DSC English and Hindi paper practice.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

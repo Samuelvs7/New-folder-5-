@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowLeft, BookOpen, CheckCircle2, ClipboardList, Clock3, FileClock, LockKeyhole, Play, Trophy } from 'lucide-react';
 import type { CandidateProfile, PaperDefinition } from '../data/portal';
 import type { ExamSession } from '../types/exam';
+import { FAMILY_MEMBERS } from '../data/family';
 
 interface CandidateDashboardProps {
   candidate: CandidateProfile;
@@ -17,20 +18,22 @@ function paperAttempts(history: ExamSession[], paperId: string): number {
 
 export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({ candidate, papers, history, onBack, onOpenPaper }) => {
   const isSyam = candidate.id === 'syam-manoj';
+  const familyMember = FAMILY_MEMBERS.find((member) => member.id === (isSyam ? 'syam-manoj' : 'sumathi'))!;
   const playableCount = papers.filter((paper) => paper.availability === 'ready').length;
   return (
     <div className="min-h-[100dvh] bg-slate-50">
       <header className="bg-[#091c4a] text-white safe-pt shadow-md">
         <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
           <button type="button" onClick={onBack} className="mb-5 inline-flex items-center gap-1.5 text-xs font-bold text-blue-100 hover:text-white"><ArrowLeft className="h-4 w-4" /> All profiles</button>
-          <div className="flex items-start gap-3">
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-2xl shadow-lg" aria-hidden="true">{isSyam ? '🧑‍🏫' : '👩‍🏫'}</div>
+          <div className="flex items-center gap-3">
+            <img src={familyMember.photo} alt={candidate.displayName} className="h-16 w-16 rounded-2xl border-2 border-white/70 object-cover shadow-lg sm:h-20 sm:w-20" />
             <div>
               <p className="text-xs font-bold uppercase tracking-[.16em] text-blue-200">Personal examination portal</p>
-              <h1 className="mt-1 text-2xl font-black tracking-tight">Welcome, {candidate.displayName}!</h1>
+              <h1 className="mt-1 text-2xl font-black tracking-tight">Welcome, {candidate.displayName}! {isSyam ? '🎓' : '👑'}</h1>
               <p className="mt-1 text-sm text-blue-100">{candidate.subject} Preparation</p>
             </div>
           </div>
+          <p className="mt-3 text-sm font-semibold text-amber-200 sm:pl-[5.25rem]">{isSyam ? 'English teacher loading... Please wait! 😄' : 'Hindi Department is ready for action!'}</p>
           <div className="mt-6 grid grid-cols-3 gap-2 sm:max-w-xl sm:gap-3">
             <div className="rounded-xl border border-white/10 bg-white/10 p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-blue-100">Paper slots</p><p className="mt-1 text-xl font-black">{papers.length}</p></div>
             <div className="rounded-xl border border-white/10 bg-white/10 p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-blue-100">Attempts</p><p className="mt-1 text-xl font-black">{history.length}</p></div>
@@ -45,7 +48,7 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({ candidat
           <span className="hidden rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-cbt-blue sm:block">Separate sessions &amp; results</span>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className={`grid gap-4 ${papers.length > 2 ? 'lg:grid-cols-3' : 'md:grid-cols-2'}`}>
           {papers.map((paper) => {
             const isReady = paper.availability === 'ready';
             const attempts = paperAttempts(history, paper.id);
@@ -79,7 +82,7 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({ candidat
         </div>
 
         <div className="mt-6 flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-950"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-cbt-blue" /><p>Each paper saves its own timer, answers and results on this device.</p></div>
-        {!isSyam && <div className="mt-4 flex items-start gap-3 rounded-2xl border border-violet-100 bg-violet-50 p-4 text-sm text-violet-950"><FileClock className="mt-0.5 h-5 w-5 shrink-0 text-violet-700" /><p>Keep practising! More previous-year papers are coming soon.</p></div>}
+        {!isSyam && <div className="mt-4 flex items-start gap-3 rounded-2xl border border-violet-100 bg-violet-50 p-4 text-sm text-violet-950"><FileClock className="mt-0.5 h-5 w-5 shrink-0 text-violet-700" /><p>More previous-year papers will be added soon!</p></div>}
       </main>
     </div>
   );

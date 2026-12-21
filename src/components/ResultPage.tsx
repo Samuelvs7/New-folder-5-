@@ -34,6 +34,7 @@ import {
 import { OriginalQuestion, RichText } from './RichText';
 import { AnswerKeyModal } from './AnswerKeyModal';
 import { loadCustomAnswerKey } from '../services/storage';
+import { FAMILY_MEMBERS } from '../data/family';
 
 interface ResultPageProps {
   questions: Question[];
@@ -141,6 +142,14 @@ export const ResultPage: React.FC<ResultPageProps> = ({
     summary.scorableMaxMarks > 0
       ? (summary.marksObtained / summary.scorableMaxMarks) * 100
       : 0;
+  const sonu = FAMILY_MEMBERS.find((member) => member.id === 'sonu')!;
+  const familyMessage = !hasAnyKeys
+    ? 'Your paper is submitted. Add an answer key to see the score.'
+    : scorePercent >= 85
+      ? 'Wow! Our Family Topper! 🏆'
+      : scorePercent >= 60
+        ? 'Superb! Keep Going!'
+        : 'No Problem! Next Time We Will Rock It! ❤️';
 
   const filteredQuestions = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -265,6 +274,15 @@ export const ResultPage: React.FC<ResultPageProps> = ({
       </header>
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 pb-12">
+        <section className="flex items-center gap-3 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 via-white to-amber-50 p-3.5 shadow-sm sm:gap-4 sm:p-4">
+          <img src={sonu.photo} alt="Chief Sonu" className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-2 ring-violet-200 sm:h-16 sm:w-16" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-extrabold uppercase tracking-[.15em] text-violet-700">Family result desk · {session.candidateName}</p>
+            <p className="mt-0.5 text-sm font-black text-slate-900 sm:text-base">{familyMessage}</p>
+            <p className="mt-1 text-xs text-slate-600">Chief Sonu is waiting for your results! 👀</p>
+          </div>
+        </section>
+
         {/* Hero Score Summary Card */}
         <section className="bg-white border border-cbt-border rounded-2xl p-4 sm:p-6 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">

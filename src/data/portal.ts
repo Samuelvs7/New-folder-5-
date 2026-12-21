@@ -1,6 +1,6 @@
-import { HINDI_PAPER_ID } from './tgtHindi2025.ts';
 import { SA_HINDI_2012_ID } from './saHindi2012';
 import { SA_HINDI_2025_ID } from './saHindi2025';
+import { HINDI_PAPER_ID } from './tgtHindi2025';
 
 export type CandidateId = 'syam-manoj' | 'suma';
 export type PaperAvailability = 'ready' | 'import-pending';
@@ -10,6 +10,8 @@ export interface CandidateProfile {
   shortName: string;
   displayName: string;
   profileName: string;
+  candidateRole: string;
+  funnyDescription: string;
   subject: string;
   category: string;
   accent: 'blue' | 'violet';
@@ -32,18 +34,22 @@ export interface PaperDefinition {
 export const CANDIDATES: CandidateProfile[] = [
   {
     id: 'syam-manoj',
-    shortName: 'SYAM BABU',
+    shortName: 'BABAI',
     displayName: 'Syam Manoj',
     profileName: 'Syam Manoj',
+    candidateRole: 'English Candidate',
+    funnyDescription: 'English Department — Grammar is his responsibility! 😄',
     subject: 'School Assistant - English',
     category: 'School Assistant',
     accent: 'blue',
   },
   {
     id: 'suma',
-    shortName: 'SUMATHI',
-    displayName: 'Suma',
-    profileName: 'Suma',
+    shortName: 'AUNTY',
+    displayName: 'Sumathi',
+    profileName: 'Sumathi',
+    candidateRole: 'Hindi Candidate',
+    funnyDescription: 'Hindi Department Queen — व्याकरण की रानी! 👑',
     subject: 'School Assistant - Hindi',
     category: 'School Assistant',
     accent: 'violet',
@@ -51,6 +57,19 @@ export const CANDIDATES: CandidateProfile[] = [
 ];
 
 export const PAPERS: PaperDefinition[] = [
+  {
+    id: HINDI_PAPER_ID,
+    candidateId: 'suma',
+    year: 2025,
+    title: 'TGT Hindi · Shift 1',
+    examinationLabel: 'AP DSC TGT Hindi · 11 June 2025',
+    subject: 'Hindi',
+    questionCount: 160,
+    maximumMarks: 80,
+    durationMinutes: 150,
+    availability: 'ready',
+    sourceStatus: 'Answer key loaded · uploaded PDF',
+  },
   {
     id: SA_HINDI_2025_ID,
     candidateId: 'suma',
@@ -63,19 +82,6 @@ export const PAPERS: PaperDefinition[] = [
     durationMinutes: 150,
     availability: 'ready',
     sourceStatus: 'Final key loaded · 3 multi-answer items unscored',
-  },
-  {
-    id: HINDI_PAPER_ID,
-    candidateId: 'suma',
-    year: 2025,
-    title: 'TGT Hindi · Shift 1',
-    examinationLabel: 'AP DSC · 11 June 2025',
-    subject: 'Hindi',
-    questionCount: 160,
-    maximumMarks: 80,
-    durationMinutes: 150,
-    availability: 'ready',
-    sourceStatus: 'Answer review after submission',
   },
   {
     id: SA_HINDI_2012_ID,
