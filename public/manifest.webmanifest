@@ -1,0 +1,32 @@
+{
+  "name": "AP DSC School Assistant English CBT",
+  "short_name": "AP DSC SA Eng",
+  "description": "Mobile-first Computer-Based Test simulator for AP DSC School Assistant (English) following the official 160-question, 80-mark, 150-minute pattern.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0b3a82",
+  "categories": ["education"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
