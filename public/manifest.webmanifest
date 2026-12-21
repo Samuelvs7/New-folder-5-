@@ -1,7 +1,7 @@
 {
-  "name": "AP DSC School Assistant English CBT",
-  "short_name": "AP DSC SA Eng",
-  "description": "Mobile-first Computer-Based Test simulator for AP DSC School Assistant (English) following the official 160-question, 80-mark, 150-minute pattern.",
+  "name": "DSC Exam Arena",
+  "short_name": "DSC Arena",
+  "description": "A mobile-first personal AP DSC examination portal with separately stored candidate dashboards and previous-year paper practice.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
