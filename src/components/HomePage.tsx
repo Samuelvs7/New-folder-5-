@@ -144,7 +144,7 @@ export const HomePage: React.FC<HomePageProps> = ({ candidates, paperCounts, onO
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-6 text-center sm:flex-row sm:text-left">
-          <img src={FAMILY_PHOTO} alt="Family at a day out" loading="lazy" className="h-28 w-28 rounded-3xl object-cover shadow-md ring-4 ring-violet-100 sm:h-32 sm:w-32" />
+          <img src={FAMILY_PHOTO} alt="Family at a day out" loading="lazy" className="h-56 w-auto max-w-full rounded-3xl object-contain shadow-md ring-4 ring-violet-100 sm:h-72" />
           <div className="flex-1">
             <p className="text-sm font-black text-cbt-navy">DSC EXAM ARENA ❤️</p>
             <p className="mt-1 text-xs text-slate-600">Your Practice. Your Preparation. Your Success.</p>

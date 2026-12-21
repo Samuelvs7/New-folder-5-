@@ -26,7 +26,7 @@ export const CandidateDashboard: React.FC<CandidateDashboardProps> = ({ candidat
         <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
           <button type="button" onClick={onBack} className="mb-5 inline-flex items-center gap-1.5 text-xs font-bold text-blue-100 hover:text-white"><ArrowLeft className="h-4 w-4" /> All profiles</button>
           <div className="flex items-center gap-3">
-            <img src={familyMember.photo} alt={candidate.displayName} className="h-16 w-16 rounded-2xl border-2 border-white/70 object-cover shadow-lg sm:h-20 sm:w-20" />
+            <img src={familyMember.photo} alt={candidate.displayName} className={`h-16 w-16 rounded-2xl border-2 border-white/70 object-cover shadow-lg sm:h-20 sm:w-20 ${isSyam ? 'object-center' : 'object-top'}`} />
             <div>
               <p className="text-xs font-bold uppercase tracking-[.16em] text-blue-200">Personal examination portal</p>
               <h1 className="mt-1 text-2xl font-black tracking-tight">Welcome, {candidate.displayName}! {isSyam ? '🎓' : '👑'}</h1>
