@@ -5,20 +5,20 @@ A lightweight, **mobile-first** Computer-Based Test (CBT) web application and in
 ## Hindi Papers for Sumathi
 
 - **TGT Hindi · 11 June 2025 · Shift 1:** 160 questions, 150 minutes, 80 maximum marks. Answers marked in the uploaded PDF are loaded after submission.
-- **SA Hindi · 8 June 2025 · Shift 1:** 159 questions, 150 minutes, 80 maximum marks. The source says AP DSC deleted Q9; each displayed prompt and its four printed options are preserved in a question crop. The School Education Department final key is stored in `private/` and loaded after submission in local development and preview. Q20, Q48 and Q49 have multiple accepted options in the key, so the current single-answer scorer leaves those three unscored.
+- **SA Hindi · 8 June 2025 · Shift 1:** 159 questions, 150 minutes, 80 maximum marks. The source says AP DSC deleted Q9; each displayed prompt and its four printed options are preserved in a question crop. The School Education Department final key loads after submission in local development, preview, and static deployments. Q20, Q48 and Q49 have multiple accepted options in the key, so the current single-answer scorer leaves those three unscored.
 - **SA Hindi Pandit · 2012:** 160 questions, one mark each, 160 total, 150 minutes. The scanned booklet has handwritten marks but no answer-key section, so no answer is loaded or inferred.
 
 The TGT Hindi paper is available alongside the School Assistant Hindi papers in Sumathi's Hindi dashboard.
 
-Answer-key files stay in `private/` and are excluded from Git and the production build. On static hosting, choose the relevant private JSON file in the result screen to score a paper.
+Static deployments load the answer-key JSON files in `public/answer-keys/` after submission. As with any client-side static app, a determined user can download these files directly. The local development and preview servers continue to serve their validated keys from `private/`.
 
 ## English Answer Keys for Syam Manoj
 
-The supplied 2018 and 2019 DOCX files each contain answers for all 160 questions and confidence ratings. Both files explicitly say their keys were independently prepared and are not official. The result screen labels the scores as provisional and shows the confidence rating per question. The 2018 file has 7 Low-confidence items and says High does not mean externally verified. The 2019 file has 9 Low-confidence items and flags 32 for verification. Local development and preview servers load these keys after submission. For static hosting, choose the relevant JSON file from `private/` on the result screen.
+The supplied 2018 and 2019 DOCX files each contain answers for all 160 questions and confidence ratings. Both files explicitly say their keys were independently prepared and are not official. The result screen labels the scores as provisional and shows the confidence rating per question. The 2018 file has 7 Low-confidence items and says High does not mean externally verified. The 2019 file has 9 Low-confidence items and flags 32 for verification. These keys load automatically after submission in local development, preview, and static deployments.
 
 ## English Paper for Syam Manoj
 
-The 2012 Booklet A paper is imported with 160 questions, two reading passages, one mark per question, and a 150-minute timer. Its supplied DOCX key is independently prepared and nonofficial, with High, Medium and Low confidence ratings. The result screen labels scoring as provisional and shows the confidence rating for each answer. The DOCX says the handwritten ticks on the scanned paper were not used as the answer key. Local development and preview servers load the private key after submission.
+The 2012 Booklet A paper is imported with 160 questions, two reading passages, one mark per question, and a 150-minute timer. Its supplied DOCX key is independently prepared and nonofficial, with High, Medium and Low confidence ratings. The result screen labels scoring as provisional and shows the confidence rating for each answer. The DOCX says the handwritten ticks on the scanned paper were not used as the answer key. This key loads automatically after submission in local development, preview, and static deployments.
 
 ## Importing SA Hindi 2025
 

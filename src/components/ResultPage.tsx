@@ -51,6 +51,14 @@ interface ResultPageProps {
 
 type ReviewFilter = 'all' | 'correct' | 'incorrect' | 'unattempted';
 
+const staticAnswerKeyCandidates: Record<string, string> = {
+  'tgt-hindi-2025-s1': 'suma',
+  'sa-hindi-2025-s1': 'suma',
+  'sa-english-2012': 'syam-manoj',
+  'sa-english-2018': 'syam-manoj',
+  'sa-english-2019': 'syam-manoj',
+};
+
 export const ResultPage: React.FC<ResultPageProps> = ({
   questions,
   sections,
@@ -82,20 +90,33 @@ export const ResultPage: React.FC<ResultPageProps> = ({
           if (current) onApplyCustomKey(saved);
           return;
         }
-        const response = await fetch('/api/private/answer-key', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          cache: 'no-store',
-          body: JSON.stringify({ candidateId: session.candidateId, paperId: session.paperId, sessionId: session.id }),
-        });
-        if (!response.ok) return;
-        const data = (await response.json()) as {
+        type AnswerKeyPayload = {
           answers?: Record<string, unknown>;
           confidence?: Record<string, unknown>;
           sourceLabel?: string;
           isProvisional?: boolean;
         };
-        if (!data.answers) return;
+        let data: AnswerKeyPayload | null = null;
+        try {
+          const response = await fetch('/api/private/answer-key', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            cache: 'no-store',
+            body: JSON.stringify({ candidateId: session.candidateId, paperId: session.paperId, sessionId: session.id }),
+          });
+          if (response.ok) data = (await response.json()) as AnswerKeyPayload;
+        } catch {
+          // Static hosting has no private API route; try its public answer-key asset below.
+        }
+        if (!data?.answers && staticAnswerKeyCandidates[session.paperId] === session.candidateId) {
+          const assetUrl = new URL(
+            `answer-keys/${session.paperId}.json`,
+            document.baseURI
+          );
+          const response = await fetch(assetUrl, { cache: 'no-store' });
+          if (response.ok) data = (await response.json()) as AnswerKeyPayload;
+        }
+        if (!data?.answers) return;
         const answers: Record<number, 1 | 2 | 3 | 4> = {};
         const confidence: Record<number, 'High' | 'Medium' | 'Low'> = {};
         const questionIds = new Set(questions.map((question) => question.id));
